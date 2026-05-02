@@ -1,22 +1,29 @@
-# GitHub Ops MCP
+﻿<div align="center">
+  <img src="banner.png" alt="GitHub Ops MCP" width="100%">
+</div>
 
-> **AI-native GitHub operations for organisations** — a production-grade [MCP](https://modelcontextprotocol.io) server that lets Claude, Copilot, Cursor, and any MCP-compatible AI client manage your GitHub org through natural language.
+<div align="center">
 
-[![Release](https://img.shields.io/github/v/release/Solodeveloper52/Github-Ops-Mcp?style=flat-square)](https://github.com/Solodeveloper52/Github-Ops-Mcp/releases/latest)
+[![Release](https://img.shields.io/github/v/release/Solodeveloper52/Github-Ops-Mcp?style=flat-square&logo=github)](https://github.com/Solodeveloper52/Github-Ops-Mcp/releases/latest)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue?style=flat-square)](LICENSE)
-[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue?style=flat-square)](https://www.python.org/)
+[![MCP Compatible](https://img.shields.io/badge/MCP-compatible-blueviolet?style=flat-square)](https://modelcontextprotocol.io)
+
+**Talk to your GitHub organisation — in plain English.**
+
+</div>
 
 ---
 
-## What is this?
+GitHub Ops MCP is a self-contained binary that connects your AI assistant (GitHub Copilot, Claude, Cursor, Windsurf) directly to your GitHub organisation via the [Model Context Protocol](https://modelcontextprotocol.io). No Python, no scripts, no clicking.
 
-**GitHub Ops MCP** is a single-binary MCP server that exposes 140+ GitHub API operations as structured tools your AI assistant can call. Instead of clicking through the GitHub UI or writing scripts, you just ask:
+Ask your AI to:
 
-> *"Archive all repos with no commits in the last 12 months — show me a preview first"*
-> *"Rotate the Actions secret DEPLOY_KEY across all repos in my-org"*
-> *"Which outside collaborators have write access to private repos?"*
+> *"Archive all repos with no activity in the last 6 months — show me a preview first"*
+> *"Transfer `payments-service` from `old-org` to `new-org` — run the safety check first"*
+> *"Which outside collaborators have write access to our private repos?"*
+> *"Rotate the `DEPLOY_KEY` Actions secret across every repo in my-org"*
 
-Every mutation defaults to **dry-run** — you see exactly what will change before anything touches the API.
+Every mutation defaults to **dry-run preview** — you see exactly what will change before anything touches the API.
 
 ---
 
@@ -35,10 +42,10 @@ curl -fsSL https://github.com/Solodeveloper52/Github-Ops-Mcp/releases/latest/dow
 
 ```powershell
 irm https://github.com/Solodeveloper52/Github-Ops-Mcp/releases/latest/download/github-ops-mcp-windows-x64.exe `
-  -OutFile github-ops-mcp.exe
+  -OutFile "$env:LOCALAPPDATA\Microsoft\WinGet\Packages\github-ops-mcp.exe"
 ```
 
-### Or use the install script
+Or use the one-line install script:
 
 ```bash
 # Linux / macOS
@@ -55,13 +62,18 @@ irm https://raw.githubusercontent.com/Solodeveloper52/Github-Ops-Mcp/main/instal
 ## Quick start
 
 ```bash
+# 1. Set your GitHub token (PAT with org read/write permissions)
 export GITHUB_TOKEN=ghp_your_token_here
-github-ops-mcp          # starts MCP server on stdio (default)
+
+# 2. Start the server
+github-ops-mcp
 ```
 
+The server listens on **stdio** by default (perfect for AI clients). For browser-based debugging, use HTTP mode:
+
 ```bash
-# HTTP mode for debugging / multi-user
 MCP_TRANSPORT=http MCP_PORT=8000 github-ops-mcp
+# Health check: http://localhost:8000/health
 ```
 
 ---
@@ -70,7 +82,7 @@ MCP_TRANSPORT=http MCP_PORT=8000 github-ops-mcp
 
 ### VS Code Copilot Chat
 
-`.vscode/mcp.json`:
+Create or update `.vscode/mcp.json` in your project (or `%APPDATA%\Code\User\mcp.json` globally):
 
 ```json
 {
@@ -78,22 +90,29 @@ MCP_TRANSPORT=http MCP_PORT=8000 github-ops-mcp
     "github-ops": {
       "type": "stdio",
       "command": "github-ops-mcp",
-      "env": { "GITHUB_TOKEN": "${env:GITHUB_TOKEN}" }
+      "env": {
+        "GITHUB_TOKEN": "${env:GITHUB_TOKEN}"
+      }
     }
   }
 }
 ```
 
+Then open **Copilot Chat** (`Ctrl+Alt+I`) and switch to **Agent mode**. You will see GitHub Ops tools available.
+
 ### Claude Desktop
 
-`~/Library/Application Support/Claude/claude_desktop_config.json`:
+`~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) or
+`%APPDATA%\Claude\claude_desktop_config.json` (Windows):
 
 ```json
 {
   "mcpServers": {
     "github-ops": {
       "command": "github-ops-mcp",
-      "env": { "GITHUB_TOKEN": "ghp_..." }
+      "env": {
+        "GITHUB_TOKEN": "ghp_your_token_here"
+      }
     }
   }
 }
@@ -108,7 +127,26 @@ MCP_TRANSPORT=http MCP_PORT=8000 github-ops-mcp
   "mcpServers": {
     "github-ops": {
       "command": "github-ops-mcp",
-      "env": { "GITHUB_TOKEN": "${env:GITHUB_TOKEN}" }
+      "env": {
+        "GITHUB_TOKEN": "${env:GITHUB_TOKEN}"
+      }
+    }
+  }
+}
+```
+
+### Windsurf
+
+`~/.codeium/windsurf/mcp_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "github-ops": {
+      "command": "github-ops-mcp",
+      "env": {
+        "GITHUB_TOKEN": "${env:GITHUB_TOKEN}"
+      }
     }
   }
 }
@@ -118,36 +156,39 @@ MCP_TRANSPORT=http MCP_PORT=8000 github-ops-mcp
 
 ## What can it do?
 
-140+ tools across 32 domains:
+140+ tools across 33 domains:
 
-| Domain | Highlights |
+| Domain | What you can ask |
 |---|---|
-| **Repositories** | list, create, fork, archive, delete, search, topics, visibility |
-| **Teams & Users** | CRUD teams, invite/remove members, role changes |
-| **Actions** | workflow runs, jobs, artifacts, rerun, cancel, secrets |
-| **Security** | secret scanning, code scanning, Dependabot alerts, GHAS |
-| **Pull Requests** | list, create, merge, reviews, dismiss |
-| **Issues** | list, create, update, comments, labels, milestones |
-| **Environments** | create environments, deployments, deployment statuses |
-| **Packages** | list, versions, delete, restore |
-| **Audit Log** | query org audit events with cursor pagination |
-| **Rulesets** | org and repo ruleset CRUD |
-| **Copilot** | seat assignment and usage |
-| **+ 21 more** | branch protection, checks, gists, releases, projects, discussions… |
+| **Repositories** | List, archive, rename, delete, bulk-change visibility, topics |
+| **Teams & Users** | Create teams, invite members, change roles, remove access |
+| **Actions** | Trigger workflows, list runs, rerun jobs, manage secrets |
+| **Security** | Secret scanning, code scanning, Dependabot alerts, GHAS |
+| **Pull Requests** | List, create, merge, request reviews, dismiss stale reviews |
+| **Issues** | Create, update, close, comment, label, assign |
+| **Branch Protection** | Get, set, and delete protection rules |
+| **Rulesets** | Create and manage advanced org/repo rulesets |
+| **Environments** | Manage deployment environments, protection rules, secrets |
+| **Migration** | Transfer repos between orgs with pre-flight safety checks |
+| **Packages** | List packages, delete/restore versions (containers, npm, Maven) |
+| **Audit Log** | Query org audit events by actor, date, or event type |
+| **Copilot** | Seat assignment, usage reporting |
+| **+ 20 more** | Deploy keys, webhooks, releases, projects, discussions, checks... |
 
 ---
 
 ## Safety-first design
 
-| Feature | Details |
+| Feature | How it works |
 |---|---|
-| **Dry-run by default** | All mutation tools return a preview with `dry_run=True` until you explicitly confirm |
-| **Read-only mode** | `READ_ONLY=true` blocks every mutation server-wide |
-| **Audit log** | Every tool call recorded in local SQLite — `github-ops://audit/runs` |
-| **Toolset filtering** | `ENABLED_TOOLSETS=repositories,teams` — mount only what you need |
-| **Tool exclusion** | `EXCLUDE_TOOLS=delete_repository,delete_team` — block specific tools |
-| **Input sanitisation** | All inputs validated against GitHub's allowed character set |
-| **Encrypted secrets** | Secrets NaCl-sealed locally — plain text never leaves the process |
+| **Dry-run by default** | Every mutation tool previews its planned changes. Nothing is written until you confirm with `dry_run=False` |
+| **Read-only mode** | Set `READ_ONLY=true` to block all mutations server-wide |
+| **Pre-transfer checks** | `pre_transfer_check` surfaces blockers, warnings, and infos before a repo transfer executes |
+| **Audit trail** | Every tool call is recorded to a local SQLite DB — query via `github-ops://audit/runs` |
+| **Toolset filtering** | `ENABLED_TOOLSETS=repos,teams` — mount only the domains you need |
+| **Tool blocking** | `EXCLUDE_TOOLS=delete_repository,delete_team` — permanently disable specific tools |
+| **Input sanitisation** | All inputs stripped of BiDi controls, Unicode tag blocks, and hidden characters |
+| **Encrypted secrets** | Secret values are NaCl sealed-box encrypted locally — plaintext never leaves the process |
 
 ---
 
@@ -155,16 +196,101 @@ MCP_TRANSPORT=http MCP_PORT=8000 github-ops-mcp
 
 | Variable | Default | Description |
 |---|---|---|
-| `GITHUB_TOKEN` | *(required)* | GitHub PAT or App token |
-| `GITHUB_ORG` | `""` | Default org for tools that accept one |
-| `MCP_TRANSPORT` | `stdio` | `stdio` or `http` |
-| `MCP_PORT` | `8000` | HTTP port (when `MCP_TRANSPORT=http`) |
-| `MCP_HOST` | `127.0.0.1` | HTTP bind address |
-| `READ_ONLY` | `false` | Block all mutations |
-| `ENABLED_TOOLSETS` | *(all)* | Comma-separated toolset names to enable |
-| `EXCLUDE_TOOLS` | `""` | Comma-separated tool names to block |
-| `POLICIES_PATH` | `config/policies.yaml` | Custom policy file |
-| `AUDIT_DB_PATH` | `github_ops_audit.db` | SQLite audit log location |
+| `GITHUB_TOKEN` | *(required)* | PAT or GitHub App token. Needs `repo`, `admin:org` scopes for full access. |
+| `GITHUB_HOST` | `api.github.com` | Override for GitHub Enterprise Server (`ghes.yourcompany.com`) |
+| `MCP_TRANSPORT` | `stdio` | `stdio` (default) or `http` |
+| `MCP_PORT` | `8000` | Bind port when using HTTP transport |
+| `MCP_HOST` | `127.0.0.1` | Bind address when using HTTP transport |
+| `READ_ONLY` | `false` | `true` to block all mutations server-wide |
+| `ENABLED_TOOLSETS` | *(all defaults)* | Comma-separated list of toolset IDs to mount |
+| `EXCLUDE_TOOLS` | `""` | Comma-separated tool names to permanently disable |
+| `ENABLED_FEATURES` | `""` | Feature flags: `insiders`, `audit_logging`, `bulk_graphql` |
+| `LOG_LEVEL` | `INFO` | `DEBUG`, `INFO`, `WARNING`, or `ERROR` |
+
+---
+
+## Pro tip: write a custom skill for dramatically better results
+
+Out of the box the AI knows *how* to use GitHub Ops tools, but it does not know *your* org — your naming patterns, your team structure, your critical repos, or your branching strategy.
+
+A short custom instructions file teaches the AI your context. This unlocks much sharper suggestions and lets you add your own guardrails on top of the built-in safety defaults.
+
+### VS Code Copilot Chat
+
+Add `.github/copilot-instructions.md` to any repo to give Copilot your org context:
+
+```markdown
+## My Org — GitHub Ops guidelines
+
+### Our org
+- GitHub org slug: `my-company`
+- Production repos are prefixed with `prod-`
+- All repos must be private — never change visibility to public
+- Default branch is always `main`
+
+### Team ownership
+- Backend: team `backend-eng` — owns all `svc-*` repos
+- Platform: team `platform` — owns infra and tooling repos
+
+### Guardrails (always follow these)
+- ALWAYS run `pre_transfer_check` before any repo transfer
+- ALWAYS show a dry_run preview before bulk operations
+- NEVER delete a repository — archive instead
+- NEVER remove the last admin from a team
+
+### Preferred workflows
+- Stale repos (no pushes in 6 months) → archive, do not delete
+- New service repo → private, add to `backend-eng` team, add topics: `service`, `<language>`
+```
+
+### Claude Desktop — custom system prompt
+
+In **Settings → Custom Instructions** add:
+
+```
+When using GitHub Ops tools:
+- My org is "my-company"
+- Always preview with dry_run=True before applying changes
+- Never make repos public
+- Assign new repos to the "platform" team by default
+```
+
+### Cursor — .cursorrules
+
+Add a `.cursorrules` file at your project root:
+
+```
+GitHub Ops MCP is connected. My GitHub org is "my-company".
+Always run pre_transfer_check before transferring repositories.
+Always confirm dry_run preview before executing bulk mutations.
+Never delete repos — archive instead.
+```
+
+### Why this matters
+
+| Without custom instructions | With custom instructions |
+|---|---|
+| "Which org should I use?" asked every time | Knows your org slug automatically |
+| Generic suggestions | Follows your exact naming conventions |
+| No org-specific guardrails | Enforces your policies on top of built-in safety gates |
+| Generic team assignments | Routes new repos to the right team automatically |
+
+The more context you provide, the more the AI behaves like a team member who already knows your setup.
+
+---
+
+## Token scopes
+
+| Use case | Required scopes |
+|---|---|
+| Read-only org exploration | `read:org`, `repo` (read) |
+| Repo management | `repo`, `delete_repo` |
+| Team and member management | `admin:org` |
+| Actions and secrets | `repo`, `workflow` |
+| Org audit log | `read:audit_log` |
+| Copilot seat management | `manage_billing:copilot` |
+
+**Fine-grained PATs** are preferred over classic tokens — grant only the repositories and permissions you actually need.
 
 ---
 
@@ -176,10 +302,10 @@ MCP_TRANSPORT=http MCP_PORT=8000 github-ops-mcp
 | macOS ARM64 | [github-ops-mcp-macos-arm64](https://github.com/Solodeveloper52/Github-Ops-Mcp/releases/latest/download/github-ops-mcp-macos-arm64) |
 | Windows x64 | [github-ops-mcp-windows-x64.exe](https://github.com/Solodeveloper52/Github-Ops-Mcp/releases/latest/download/github-ops-mcp-windows-x64.exe) |
 
-All binaries are self-contained — no Python installation needed.
+All binaries are self-contained — no Python, no dependencies, no install required.
 
 ---
 
 ## License
 
-MIT
+MIT (c) 2026 Solodeveloper52
