@@ -18,10 +18,10 @@ GitHub Ops MCP is a self-contained binary that connects your AI assistant (GitHu
 
 Ask your AI to:
 
-> *"Archive all repos with no activity in the last 6 months — show me a preview first"*
-> *"Transfer `payments-service` from `old-org` to `new-org` — run the safety check first"*
-> *"Which outside collaborators have write access to our private repos?"*
-> *"Rotate the `DEPLOY_KEY` Actions secret across every repo in my-org"*
+- "Archive all repos with no activity in the last 6 months — show me a preview first"
+- "Transfer `payments-service` from `old-org` to `new-org` — run the safety check first"
+- "Which outside collaborators have write access to our private repos?"
+- "Rotate the `DEPLOY_KEY` Actions secret across every repo in my-org"
 
 Every mutation defaults to **dry-run preview** — you see exactly what will change before anything touches the API.
 
@@ -217,7 +217,7 @@ A short custom instructions file teaches the AI your context. This unlocks much 
 
 ### VS Code Copilot Chat
 
-Add `.github/copilot-instructions.md` to any repo to give Copilot your org context:
+For Example Add `.github/copilot-instructions.md` to any repo to give Copilot your org context:
 
 ```markdown
 ## My Org — GitHub Ops guidelines
